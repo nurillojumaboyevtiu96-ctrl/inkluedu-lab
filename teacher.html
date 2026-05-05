@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Teacher Panel</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<h2>InkluEdu Lab - Teacher Panel</h2>
+
+<button onclick="loadStudents()">Talabalarni ko‘rish</button>
+
+<ul id="list"></ul>
+
+<h3>Statistika (POST natijalar)</h3>
+<canvas id="chart" width="400" height="200"></canvas>
+
+<h3>PRE vs POST solishtirma</h3>
+<canvas id="chart2" width="400" height="200"></canvas>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+<script src="firebase.js"></script>
+
+<script>
+const db = firebase.firestore();
+let chartInstance = null;
+let chartInstance2 = null;
+
+function loadStudents(){
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+
+  let labels = [];
+  let postData = [];
+
+  let preData = [];
+
+  db.collection("students").get().then((querySnapshot) => {
+
+    querySnapshot.forEach((doc) => {
+      const d = doc.data();
+
+      const score = d.score ?? 0;
+      const progress = d.progress ?? 0;
+
+      // 🔥 PRE POST
+      const pre = d.preScore ?? 0;
+      const post = d.postScore ?? 0;
+      const diff = post - pre;
+
+      // 🔥 LEVEL
+      let levelText = "Beginner";
+      if(progress >= 80){
+        levelText = "Advanced";
+      } else if(progress >= 50){
+        levelText = "Intermediate";
+      }
+
+      // 🔥 BADGE
+      let badgeText = "🟤";
+      if(progress >= 80){
+        badgeText = "🏆";
+      } else if(progress >= 50){
+        badgeText = "🥈";
+      }
+
+      const li = document.createElement("li");
+      li.innerText = d.email + 
+        " | Pre: " + pre + "%" +
+        " | Post: " + post + "%" +
+        " | +Natija: " + diff + "%" +
+        " | Level: " + levelText +
+        " | Badge: " + badgeText;
+
+      list.appendChild(li);
+
+      labels.push(d.email);
+      postData.push(post);
+      preData.push(pre);
+    });
+
+    drawChart(labels, postData);
+    drawChart2(labels, preData, postData);
+  });
+}
+
+// 🔥 POST CHART
+function drawChart(labels, data){
+  const ctx = document.getElementById('chart').getContext('2d');
+
+  if(chartInstance){
+    chartInstance.destroy();
+  }
+
+  chartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'POST natijalar (%)',
+        data: data
+      }]
+    },
+    options: {
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 100
+        }
+      }
+    }
+  });
+}
+
+// 🔥 PRE vs POST CHART
+function drawChart2(labels, pre, post){
+  const ctx = document.getElementById('chart2').getContext('2d');
+
+  if(chartInstance2){
+    chartInstance2.destroy();
+  }
+
+  chartInstance2 = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          label: 'PRE (%)',
+          data: pre
+        },
+        {
+          label: 'POST (%)',
+          data: post
+        }
+      ]
+    },
+    options: {
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 100
+        }
+      }
+    }
+  });
+}
+</script>
+
+</body>
+</html>

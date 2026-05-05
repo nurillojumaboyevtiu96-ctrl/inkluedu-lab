@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>InkluEdu Lab</title>
+
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      font-family: Arial;
+      overflow: hidden;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.1);
+      padding: 40px;
+      border-radius: 20px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      text-align: center;
+      color: white;
+      animation: fadeIn 1s ease;
+    }
+
+    input {
+      padding: 12px;
+      margin: 10px;
+      border-radius: 10px;
+      border: none;
+      width: 220px;
+      outline: none;
+    }
+
+    button {
+      padding: 10px 20px;
+      border-radius: 10px;
+      border: none;
+      margin: 5px;
+      cursor: pointer;
+      background: orange;
+      color: white;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: gold;
+      transform: scale(1.05);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px);}
+      to { opacity: 1; transform: translateY(0);}
+    }
+
+    /* 🔥 Orqa fon animatsiya */
+    .circle {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.1);
+      animation: float 10s infinite ease-in-out;
+    }
+
+    .circle:nth-child(1){
+      width: 150px;
+      height: 150px;
+      top: 10%;
+      left: 10%;
+    }
+
+    .circle:nth-child(2){
+      width: 200px;
+      height: 200px;
+      bottom: 10%;
+      right: 10%;
+    }
+
+    .circle:nth-child(3){
+      width: 100px;
+      height: 100px;
+      top: 50%;
+      left: 70%;
+    }
+
+    @keyframes float {
+      0% { transform: translateY(0);}
+      50% { transform: translateY(-20px);}
+      100% { transform: translateY(0);}
+    }
+  </style>
+
+</head>
+<body>
+
+  <!-- 🔥 fon animatsiya -->
+  <div class="circle"></div>
+  <div class="circle"></div>
+  <div class="circle"></div>
+
+  <!-- 🔥 asosiy blok -->
+  <div class="card">
+
+    <h2>InkluEdu Lab Login</h2>
+
+    <input id="email" placeholder="Email">
+    <br><br>
+
+    <input id="password" type="password" placeholder="Password">
+    <br><br>
+
+    <button onclick="login()">Login</button>
+
+    <button onclick="register()">Ro‘yxatdan o‘tish</button>
+
+  </div>
+
+  <!-- Firebase scripts -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+  <!-- Biz yozgan fayllar -->
+  <script src="firebase.js"></script>
+  <script src="auth.js"></script>
+
+  <!-- 🔥 REGISTER -->
+  <script>
+  const db = firebase.firestore();
+
+  function register(){
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value.trim();
+
+    if(!email || !password){
+      alert("Email va parol kiriting!");
+      return;
+    }
+
+    firebase.auth().createUserWithEmailAndPassword(email, password)
+      .then((userCredential) => {
+
+        const user = userCredential.user;
+
+        db.collection("students").doc(user.uid).set({
+          email: user.email,
+          progress: 0,
+          score: 0,
+          preScore: 30,
+          postScore: 0,
+          lastLesson: 0
+        });
+
+        alert("Ro‘yxatdan o‘tildi!");
+      })
+      .catch((error) => {
+        alert(error.message);
+      });
+  }
+  </script>
+
+</body>
+</html>

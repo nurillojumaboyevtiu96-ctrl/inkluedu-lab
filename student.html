@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html>
+<head>
+ <title>InkluEdu Lab - Student</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      text-align: center;
+    }
+
+    .lesson {
+      background: rgba(255,255,255,0.1);
+      border-radius: 15px;
+      margin: 20px;
+      padding: 20px;
+    }
+
+    .progress-container {
+      width: 80%;
+      height: 20px;
+      background: rgba(255,255,255,0.2);
+      margin: 10px auto;
+      border-radius: 10px;
+    }
+
+    #progressBar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #00f260, #0575e6);
+      border-radius: 10px;
+      transition: 0.5s;
+    }
+
+    #badge {
+      margin-top: 10px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<h2>InkluEdu Lab - Darslar</h2>
+
+<div id="lesson1" class="lesson">
+  <h3>1-dars: Inklyuziv ta’lim asoslari</h3>
+  <p>Inklyuziv ta’lim — barcha bolalar uchun teng imkoniyat yaratishdir.</p>
+  <button onclick="startTest(1)">Test topshirish</button>
+</div>
+
+<hr>
+
+<div id="lesson2" class="lesson" style="display:none;">
+  <h3>2-dars: Differensial yondashuv</h3>
+  <p>Har bir o‘quvchiga individual yondashuv.</p>
+  <button onclick="startTest(2)">Test topshirish</button>
+</div>
+
+<hr>
+
+<h3>Test maydoni</h3>
+<div id="testArea"></div>
+
+<p>Progress: <span id="progress">0%</span></p>
+
+<div class="progress-container">
+  <div id="progressBar"></div>
+</div>
+
+<h3 id="level">Level: Beginner</h3>
+<h3 id="badge">Badge: 🟤 Beginner</h3>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+<script src="firebase.js"></script>
+
+<script>
+const db = firebase.firestore();
+let progress = 0;
+
+const questions = {
+  1: [
+    {
+      q: "Inklyuziv ta’lim nima?",
+      options: [
+        "Faqat nogironlar uchun",
+        "Barcha bolalar uchun teng ta’lim",
+        "Faqat boylar uchun"
+      ],
+      correct: 1
+    },
+    {
+      q: "Inklyuziv ta’limning maqsadi?",
+      options: [
+        "Ajratish",
+        "Teng imkoniyat",
+        "Cheklash"
+      ],
+      correct: 1
+    }
+  ],
+  2: [
+    {
+      q: "Differensial yondashuv nima?",
+      options: [
+        "Bir xil o‘qitish",
+        "Individual yondashuv",
+        "Faqat test"
+      ],
+      correct: 1
+    }
+  ]
+};
+
+// 🔥 LOAD
+firebase.auth().onAuthStateChanged((user) => {
+
+  if(user){
+
+    db.collection("students").doc(user.uid).get()
+    .then((doc) => {
+
+      if(doc.exists){
+
+        const data = doc.data();
+
+        // 🔥 PRE SCORE (faqat birinchi marta)
+        if(!data.preScore){
+          db.collection("students").doc(user.uid).set({
+            preScore: 30
+          }, { merge: true });
+        }
+
+        progress = data.progress || 0;
+        document.getElementById("progress").innerText = progress + "%";
+        document.getElementById("progressBar").style.width = progress + "%";
+
+        if(data.lastLesson >= 1){
+          document.getElementById("lesson2").style.display = "block";
+        }
+
+        let levelText = "Beginner";
+        if(progress >= 80){
+          levelText = "Advanced";
+        } else if(progress >= 50){
+          levelText = "Intermediate";
+        }
+        document.getElementById("level").innerText = "Level: " + levelText;
+
+        let badgeText = "🟤 Beginner";
+        if(progress >= 80){
+          badgeText = "🏆 Advanced";
+        } else if(progress >= 50){
+          badgeText = "🥈 Intermediate";
+        }
+        document.getElementById("badge").innerText = "Badge: " + badgeText;
+
+      }
+
+    });
+
+  }
+
+});
+
+// 🔥 TEST
+function startTest(lesson){
+
+  const qs = questions[lesson];
+
+  const area = document.getElementById("testArea");
+  area.innerHTML = "";
+
+  let score = 0;
+  let index = 0;
+
+  function showQuestion(){
+
+    if(index >= qs.length){
+      finishTest();
+      return;
+    }
+
+    const item = qs[index];
+
+    area.innerHTML = "<h3>" + item.q + "</h3>";
+
+    item.options.forEach((opt, i) => {
+      const btn = document.createElement("button");
+      btn.innerText = opt;
+
+      btn.onclick = () => {
+        if(i === item.correct){
+          score++;
+        }
+        index++;
+        showQuestion();
+      };
+
+      area.appendChild(btn);
+      area.appendChild(document.createElement("br"));
+    });
+  }
+
+  function finishTest(){
+
+    const percent = Math.floor((score / qs.length) * 100);
+
+    area.innerHTML = "<h3>Natija: " + percent + "%</h3>";
+
+    if(percent >= 70){
+
+      progress = percent;
+
+      document.getElementById("progress").innerText = progress + "%";
+      document.getElementById("progressBar").style.width = progress + "%";
+
+      let levelText = "Beginner";
+      if(progress >= 80){
+        levelText = "Advanced";
+      } else if(progress >= 50){
+        levelText = "Intermediate";
+      }
+      document.getElementById("level").innerText = "Level: " + levelText;
+
+      let badgeText = "🟤 Beginner";
+      if(progress >= 80){
+        badgeText = "🏆 Advanced";
+      } else if(progress >= 50){
+        badgeText = "🥈 Intermediate";
+      }
+      document.getElementById("badge").innerText = "Badge: " + badgeText;
+
+      const user = firebase.auth().currentUser;
+
+      if(user){
+        db.collection("students").doc(user.uid).set({
+          email: user.email,
+          progress: progress,
+          score: percent,
+          postScore: percent, // 🔥 POST
+          lastLesson: lesson
+        }, { merge: true });
+      }
+
+      if(lesson === 1){
+        document.getElementById("lesson2").style.display = "block";
+      }
+
+    } else {
+      area.innerHTML += "<p>Qayta o‘rganing!</p>";
+    }
+  }
+
+  showQuestion();
+}
+</script>
+
+</body>
+</html>
